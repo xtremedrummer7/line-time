@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="manifest.json">
+<title>Line Time</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+body{font-family:-apple-system,system-ui,sans-serif;background:#1b1f4b;color:#fff;min-height:100dvh;text-align:center}
+.s{display:none;min-height:100dvh;padding:max(24px,env(safe-area-inset-top)) 20px 30px;flex-direction:column;justify-content:center;align-items:center;gap:14px}
+.s.on{display:flex}
+h1{font-size:44px}
+button{font:700 22px system-ui;border:0;border-radius:16px;padding:18px;width:100%;max-width:360px;background:#fff;color:#1b1f4b}
+.row{display:flex;gap:8px;width:100%;max-width:360px}.row button{font-size:18px;padding:12px;opacity:.45}.row button.sel{opacity:1}
+#play{position:fixed;inset:0;padding:16px;background:#2b50c8}
+#play.good{background:#168a45}#play.skip{background:#c2571a}
+@media (orientation:portrait){#play.on{inset:auto;top:50%;left:50%;width:100dvh;height:100dvw;min-height:0;transform:translate(-50%,-50%) rotate(90deg)}}
+#time{font-size:28px;font-weight:700}#pic{font-size:min(30vmin,130px);line-height:1.1}#pic img{max-height:50vmin;max-width:80vmax;border-radius:14px}
+#word{font-size:min(13vmin,11vmax);font-weight:800;line-height:1.05}
+small{opacity:.75;font-size:15px}
+ul{list-style:none;font-size:20px;line-height:1.7}li.no{opacity:.5}
+</style></head><body>
+<div id="home" class="s on"><h1>⭐ Line Time</h1><p>Hold the phone to your forehead. Your group gives clues.</p>
+<div class="row" id="len"><button data-t="30">30s</button><button data-t="60" class="sel">60s</button><button data-t="90">90s</button></div>
+<div id="decks" style="display:contents"></div>
+<small>Tilt down = got it · tilt up = pass<br>Or tap right = got it · left = pass</small></div>
+<div id="play" class="s"><div id="time"></div><div id="pic"></div><div id="word"></div><small id="tip"></small></div>
+<div id="end" class="s"><h1 id="score"></h1><ul id="list"></ul><button id="again">Play again</button><button id="menu">Categories</button></div>
+<script>
+const DECKS={"Characters": [["Mickey Mouse", ""], ["Minnie Mouse", ""], ["Donald Duck", ""], ["Daisy Duck", ""], ["Goofy", ""], ["Pluto", ""], ["Chip and Dale", ""], ["Stitch", ""], ["Lilo", ""], ["Winnie the Pooh", ""], ["Tigger", ""], ["Eeyore", ""], ["Piglet", ""], ["Buzz Lightyear", ""], ["Woody", ""], ["Jessie", ""], ["Forky", ""], ["Elsa", ""], ["Anna", ""], ["Olaf", ""], ["Moana", ""], ["Maui", ""], ["Ariel", ""], ["Flounder", ""], ["Sebastian", ""], ["Ursula", ""], ["Belle", ""], ["Beast", ""], ["Lumiere", ""], ["Cinderella", ""], ["Fairy Godmother", ""], ["Rapunzel", ""], ["Flynn Rider", ""], ["Tiana", ""], ["Aladdin", ""], ["Jasmine", ""], ["Genie", ""], ["Simba", ""], ["Timon", ""], ["Pumbaa", ""], ["Scar", ""], ["Peter Pan", ""], ["Tinker Bell", ""], ["Captain Hook", ""], ["Alice", ""], ["Mad Hatter", ""], ["Cheshire Cat", ""], ["Maleficent", ""], ["Cruella de Vil", ""], ["Mulan", ""], ["Mushu", ""], ["Baymax", ""], ["Nemo", ""], ["Dory", ""], ["Mike Wazowski", ""], ["Sulley", ""], ["Lightning McQueen", ""], ["Mirabel", ""], ["Figment", ""], ["Dumbo", ""]], "Snacks": [["Dole Whip", "🍦"], ["Churro", "🥖"], ["Mickey Pretzel", "🥨"], ["Popcorn", "🍿"], ["Turkey Leg", "🍗"], ["Mickey Ice Cream Bar", "🍫"], ["Ice Cream Sandwich", "🍪"], ["Cotton Candy", "🍭"], ["Caramel Apple", "🍎"], ["Corn Dog", "🌭"], ["Hot Dog", "🌭"], ["Cheeseburger", "🍔"], ["French Fries", "🍟"], ["Chicken Tenders", "🍗"], ["Pizza", "🍕"], ["Mac and Cheese", "🧀"], ["Cupcake", "🧁"], ["Cookie", "🍪"], ["Brownie", "🍫"], ["Cinnamon Roll", "🥐"], ["Beignets", "🍩"], ["Donut", "🍩"], ["Funnel Cake", "🧇"], ["Waffle", "🧇"], ["Frozen Lemonade", "🍋"], ["Lemonade", "🍋"], ["Iced Coffee", "🧋"], ["Hot Cocoa", "☕"], ["Milkshake", "🥤"], ["Soda", "🥤"], ["Bottled Water", "💧"], ["Slushie", "🧊"], ["Shave Ice", "🍧"], ["Fruit Cup", "🍓"], ["Pineapple Spear", "🍍"], ["Watermelon", "🍉"], ["Grapes", "🍇"], ["Banana", "🍌"], ["Apple Slices", "🍏"], ["Pickle", "🥒"], ["Nachos", "🌮"], ["Tacos", "🌮"], ["Egg Roll", "🌯"], ["Spring Rolls", "🥢"], ["Bao Bun", "🥟"], ["Pot Stickers", "🥟"], ["Poke Bowl", "🍣"], ["Rice Bowl", "🍚"], ["Noodles", "🍜"], ["Clam Chowder", "🥣"], ["Bread Bowl", "🍞"], ["Croissant", "🥐"], ["Macaron", "🍬"], ["Lollipop", "🍭"], ["Rice Crispy Treat", "🍘"], ["Chocolate Strawberry", "🍓"], ["Fudge", "🍫"], ["Gelato", "🍨"], ["Sundae", "🍨"], ["Cheesecake", "🍰"]], "Rides & Park Stuff": [["Space Mountain", "🚀"], ["Big Thunder Mountain", "⛰️"], ["Haunted Mansion", "👻"], ["Pirates of the Caribbean", "🏴‍☠️"], ["Jungle Cruise", "🛶"], ["It's a Small World", "🌍"], ["Peter Pan's Flight", "⛵"], ["Mad Tea Party", "🫖"], ["Dumbo the Flying Elephant", "🐘"], ["Seven Dwarfs Mine Train", "💎"], ["Tiana's Bayou Adventure", "🐸"], ["Buzz Lightyear Ride", "🔫"], ["Astro Orbiter", "🪐"], ["PeopleMover", "🚝"], ["Carousel", "🎠"], ["Monorail", "🚝"], ["Railroad", "🚂"], ["Main Street", "🏘️"], ["The Castle", "🏰"], ["Fireworks", "🎆"], ["Parade", "🎺"], ["Tower of Terror", "🏨"], ["Rock 'n' Roller Coaster", "🎸"], ["Slinky Dog Dash", "🐶"], ["Toy Story Mania", "🎯"], ["Smugglers Run", "🛸"], ["Rise of the Resistance", "⚔️"], ["Test Track", "🏎️"], ["Spaceship Earth", "⚪"], ["Soarin'", "🦅"], ["Frozen Ever After", "❄️"], ["Remy's Ratatouille Adventure", "🐀"], ["Living with the Land", "🌱"], ["Mission: Space", "👨‍🚀"], ["Expedition Everest", "🏔️"], ["Kilimanjaro Safaris", "🦒"], ["Flight of Passage", "🐉"], ["Tree of Life", "🌳"], ["Kali River Rapids", "🌊"], ["TriceraTop Spin", "🦕"], ["Matterhorn Bobsleds", "🛷"], ["Indiana Jones Adventure", "🤠"], ["Radiator Springs Racers", "🚗"], ["Incredicoaster", "🎢"], ["Pixar Pal-A-Round", "🎡"], ["Autopia", "🚙"], ["Star Tours", "🌌"], ["Tiki Room", "🦜"], ["Teacups", "☕"], ["Mickey Ears", "🎀"], ["FastPass Line", "🎟️"], ["Gift Shop", "🛍️"], ["Stroller Parking", "👶"], ["Autograph Book", "📖"], ["Pin Trading", "📌"], ["Poncho", "🌧️"], ["Character Meet and Greet", "🤝"], ["Park Map", "🗺️"], ["Sunscreen", "🧴"], ["Bubble Wand", "🫧"]]}, $=i=>document.getElementById(i);
+let secs=60,deck,queue=[],card,log=[],left,timer,state='idle',armed=false,lock,used={},tilt=0,base=0,seen=false;
+const show=i=>document.querySelectorAll('.s').forEach(e=>e.classList.toggle('on',e.id===i));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+let ac;function beep(f){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.15)}catch(e){}}
+$('len').onclick=e=>{if(!e.target.dataset.t)return;secs=+e.target.dataset.t;[...$('len').children].forEach(b=>b.classList.toggle('sel',b===e.target))};
+[...Object.keys(DECKS),'Mix it all'].forEach(n=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>start(n);$('decks').appendChild(b)});
+async function start(n){
+ deck=n;beep(1);
+ try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
+ try{lock=await navigator.wakeLock.request('screen')}catch(e){}
+ const all=n==='Mix it all'?Object.values(DECKS).flat():DECKS[n];
+ let fresh=all.filter(c=>!used[c[0]]);
+ if(fresh.length<25){all.forEach(c=>delete used[c[0]]);fresh=all}
+ queue=shuffle([...fresh]);log=[];armed=false;state='ready';show('play');$('play').className='s on';
+ $('pic').textContent='📱';$('word').textContent='On your forehead!';let c=3;$('time').textContent=c;
+ clearInterval(timer);timer=setInterval(()=>{if(--c>0){$('time').textContent=c;beep(500)}else{clearInterval(timer);go()}},1000)
+}
+function go(){$('tip').textContent=seen?'':'No motion signal: tap right = got it, left = pass';base=Math.max(-30,Math.min(30,tilt));left=secs;$('time').textContent=left;state='play';next();beep(900);
+ timer=setInterval(()=>{$('time').textContent=--left;if(left<=0)finish();else if(left<=5)beep(700)},1000)}
+function next(){
+ if(!queue.length)return finish();
+ card=queue.pop();used[card[0]]=1;$('play').className='s on';
+ const [n,e]=card;$('word').textContent=n;$('pic').textContent=e;state='play'
+}
+function mark(ok){if(state!=='play')return;state='wait';log.push([card[0],ok]);
+ $('play').className='s on '+(ok?'good':'skip');$('pic').textContent='';$('word').textContent=ok?'Got it!':'Pass';beep(ok?1200:250);
+ setTimeout(()=>{if(state==='wait')next()},700)}
+function finish(){clearInterval(timer);if(state==='play'&&left<=0)log.push([card[0],false]);state='idle';beep(200);
+ try{lock.release()}catch(e){}
+ $('score').textContent=log.filter(x=>x[1]).length+' points';$('list').innerHTML='';
+ log.forEach(([n,ok])=>{const li=document.createElement('li');li.textContent=(ok?'✅ ':'⏭️ ')+n;li.className=ok?'':'no';$('list').appendChild(li)});show('end')}
+$('play').addEventListener('click',e=>{const portrait=innerHeight>innerWidth;mark(portrait?e.clientY>innerHeight/2:e.clientX>innerWidth/2)});
+$('again').onclick=()=>start(deck);$('menu').onclick=()=>show('home');
+// tilt angle of the screen: negative = toward floor, positive = toward ceiling
+addEventListener('deviceorientation',e=>{if(e.beta==null||e.gamma==null)return;
+ seen=true;$('tip').textContent='';
+ const r=Math.PI/180;tilt=Math.asin(Math.max(-1,Math.min(1,Math.cos(e.beta*r)*Math.cos(e.gamma*r))))/r;
+ const d=tilt-base;
+ if(Math.abs(d)<12)armed=true;else if(armed&&state==='play'&&Math.abs(d)>25){armed=false;mark(d<0)}});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
