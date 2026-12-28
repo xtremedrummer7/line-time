@@ -9,16 +9,16 @@
 body{font-family:-apple-system,system-ui,sans-serif;background:#1b1f4b;color:#fff;min-height:100dvh;text-align:center}
 .s{display:none;min-height:100dvh;padding:max(24px,env(safe-area-inset-top)) 20px 30px;flex-direction:column;justify-content:center;align-items:center;gap:14px}
 .s.on{display:flex}
-h1{font-size:44px}
-button{font:700 22px system-ui;border:0;border-radius:16px;padding:18px;width:100%;max-width:360px;background:#fff;color:#1b1f4b}
-.row{display:flex;gap:8px;width:100%;max-width:360px}.row button{font-size:18px;padding:12px;opacity:.45}.row button.sel{opacity:1}
+h1{font-size:clamp(46px,13vw,76px)}p{font-size:clamp(19px,5vw,28px)}
+button{font:700 clamp(24px,6.4vw,34px) system-ui;border:0;border-radius:16px;padding:18px;width:100%;max-width:min(92vw,520px);background:#fff;color:#1b1f4b}
+.row{display:flex;gap:8px;width:100%;max-width:min(92vw,520px)}.row button{font-size:clamp(20px,5.2vw,28px);padding:12px;opacity:.45}.row button.sel{opacity:1}
 #play{position:fixed;inset:0;padding:16px;background:#2b50c8}
 #play.good{background:#168a45}#play.skip{background:#c2571a}
 @media (orientation:portrait){#play.on{inset:auto;top:50%;left:50%;width:100dvh;height:100dvw;min-height:0;transform:translate(-50%,-50%) rotate(90deg)}}
-#time{font-size:28px;font-weight:700}#pic{font-size:min(30vmin,130px);line-height:1.1}#pic img{max-height:50vmin;max-width:80vmax;border-radius:14px}
-#word{font-size:min(13vmin,11vmax);font-weight:800;line-height:1.05}
-small{opacity:.75;font-size:15px}
-ul{list-style:none;font-size:20px;line-height:1.7}li.no{opacity:.5}
+#time{font-size:11vmin;font-weight:700}#pic{font-size:30vmin;line-height:1.1}#pic img{max-height:50vmin;max-width:80vmax;border-radius:14px}
+#word{width:100%;font-size:22vmin;font-weight:800;line-height:1.05}
+small{opacity:.75;font-size:clamp(17px,4.4vw,24px)}#tip{font-size:5vmin}
+ul{list-style:none;font-size:clamp(22px,6vw,32px);line-height:1.7}li.no{opacity:.5}
 </style></head><body>
 <div id="home" class="s on"><h1>⭐ Line Time</h1><p>Hold the phone to your forehead. Your group gives clues.</p>
 <div class="row" id="len"><button data-t="30">30s</button><button data-t="60" class="sel">60s</button><button data-t="90">90s</button></div>
@@ -42,18 +42,23 @@ async function start(n){
  let fresh=all.filter(c=>!used[c[0]]);
  if(fresh.length<25){all.forEach(c=>delete used[c[0]]);fresh=all}
  queue=shuffle([...fresh]);log=[];armed=false;state='ready';show('play');$('play').className='s on';
- $('pic').textContent='📱';$('word').textContent='On your forehead!';let c=3;$('time').textContent=c;
+ $('pic').textContent='📱';$('word').textContent='On your forehead!';let c=3;$('time').textContent=c;fit();
  clearInterval(timer);timer=setInterval(()=>{if(--c>0){$('time').textContent=c;beep(500)}else{clearInterval(timer);go()}},1000)
 }
 function go(){$('tip').textContent=seen?'':'No motion signal: tap right = got it, left = pass';base=Math.max(-30,Math.min(30,tilt));left=secs;$('time').textContent=left;state='play';next();beep(900);
  timer=setInterval(()=>{$('time').textContent=--left;if(left<=0)finish();else if(left<=5)beep(700)},1000)}
+// biggest size that fits this screen, shrinking for long names
+function fit(){const w=$('word'),p=$('play');let s=Math.min(innerWidth,innerHeight)*.22;w.style.fontSize=s+'px';
+ const tall=()=>[...p.children].reduce((t,c)=>t+c.offsetHeight,0)+70>p.clientHeight;
+ while(s>20&&(w.scrollWidth>w.clientWidth||tall()))w.style.fontSize=(s-=2)+'px'}
+addEventListener('resize',()=>{if(state!=='idle')fit()});
 function next(){
  if(!queue.length)return finish();
  card=queue.pop();used[card[0]]=1;$('play').className='s on';
- const [n,e]=card;$('word').textContent=n;$('pic').textContent=e;state='play'
+ const [n,e]=card;$('word').textContent=n;$('pic').textContent=e;fit();state='play'
 }
 function mark(ok){if(state!=='play')return;state='wait';log.push([card[0],ok]);
- $('play').className='s on '+(ok?'good':'skip');$('pic').textContent='';$('word').textContent=ok?'Got it!':'Pass';beep(ok?1200:250);
+ $('play').className='s on '+(ok?'good':'skip');$('pic').textContent='';$('word').textContent=ok?'Got it!':'Pass';fit();beep(ok?1200:250);
  setTimeout(()=>{if(state==='wait')next()},700)}
 function finish(){clearInterval(timer);if(state==='play'&&left<=0)log.push([card[0],false]);state='idle';beep(200);
  try{lock.release()}catch(e){}
