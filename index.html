@@ -66,6 +66,6 @@ addEventListener('deviceorientation',e=>{if(e.beta==null||e.gamma==null)return;
  seen=true;$('tip').textContent='';
  const r=Math.PI/180;tilt=Math.asin(Math.max(-1,Math.min(1,Math.cos(e.beta*r)*Math.cos(e.gamma*r))))/r;
  const d=tilt-base;
- if(Math.abs(d)<12)armed=true;else if(armed&&state==='play'&&Math.abs(d)>25){armed=false;mark(d<0)}});
+ if(Math.abs(d)<20)armed=true;else if(armed&&state==='play'&&Math.abs(d)>45){armed=false;mark(d<0)}});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
